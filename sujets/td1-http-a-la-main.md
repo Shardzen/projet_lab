@@ -1,7 +1,7 @@
 # TD1 — HTTP à la main
 
 **Objectif :** comprendre ce qui circule entre un client et une API avant d'écrire la moindre ligne de Go.
-**Outils :** un terminal avec `curl`, et la documentation [`api/README.md`](../api/README.md).
+**Outils :** `curl` pour la partie 1, puis `curl` ou **Postman** pour la suite (collection fournie : [`api/hype-tracker.postman_collection.json`](../api/hype-tracker.postman_collection.json), à importer dans Postman). Documentation : [`api/README.md`](../api/README.md).
 **Livrable :** un fichier `reponses-td1.md` à la racine de votre fork, avec vos commandes et vos réponses.
 
 > Rappel `curl` : `-i` affiche les en-têtes de la réponse, `-H "Nom: valeur"` ajoute un en-tête à la requête, `-X POST` change la méthode, `-s` masque la barre de progression.
