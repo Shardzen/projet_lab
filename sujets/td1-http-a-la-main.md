@@ -6,7 +6,7 @@
 
 > Rappel `curl` : `-i` affiche les en-têtes de la réponse, `-H "Nom: valeur"` ajoute un en-tête à la requête, `-X POST` change la méthode, `-s` masque la barre de progression.
 
-## 1. Premier contact
+## 1. Premier contact (avec curl)
 
 1. Lancez l'API (`docker compose up`), puis exécutez `curl -i http://localhost:8080/api/v1`.
 2. Repérez dans la réponse : la ligne de statut, trois en-têtes, et le corps. Quel est le `Content-Type` ? Que vous apprend-il ?
