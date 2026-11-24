@@ -174,7 +174,7 @@ func (s *server) auth(next http.HandlerFunc) http.HandlerFunc {
 		if key == "" {
 			if q := r.URL.Query().Get("api_key"); q != "" {
 				key = q
-				w.Header().Set("X-Warning", "Clé d'API passée dans l'URL : elle finit dans les logs et l'historique. Utilisez l'en-tête X-API-Key.")
+				w.Header().Set("X-Warning", "API key sent in the URL: it ends up in logs and browser history. Use the X-API-Key header instead.")
 			}
 		}
 		if key == "" {
@@ -323,7 +323,7 @@ func (s *server) findStar(w http.ResponseWriter, r *http.Request) (*Star, bool) 
 func (s *server) getStar(w http.ResponseWriter, r *http.Request) {
 	if st, ok := s.findStar(w, r); ok {
 		if st.ID == 404 {
-			w.Header().Set("X-Easter-Egg", "Vous avez trouvé la star 404, et c'est un 200.")
+			w.Header().Set("X-Easter-Egg", "You found star 404, and it is a 200.")
 		}
 		writeJSON(w, 200, s.starJSON(st, time.Now()))
 	}
