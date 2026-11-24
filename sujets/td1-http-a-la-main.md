@@ -14,6 +14,8 @@
 
 ## 2. La clé d'API
 
+> À partir d'ici, vous pouvez passer à Postman. Équivalences : `-i` = onglet Headers de la réponse, `-H` = onglet Headers de la requête, paramètres = onglet Params, `--max-time` = Settings → Request timeout.
+
 1. Appelez `GET /api/v1/stars` **sans** clé. Notez le statut et le message.
 2. Recommencez avec une **mauvaise** clé, puis avec la bonne (`flemme-maximale`) dans l'en-tête `X-API-Key`.
 3. Essayez maintenant `?api_key=flemme-maximale` dans l'URL. Ça fonctionne, mais lisez les en-têtes de la réponse. Expliquez en deux phrases pourquoi une clé ne doit jamais se trouver dans une URL.
