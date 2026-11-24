@@ -10,24 +10,41 @@
 
 1. Lancez l'API (`docker compose up`), puis exécutez `curl -i http://localhost:8080/api/v1`.
 2. Repérez dans la réponse : la ligne de statut, trois en-têtes, et le corps. Quel est le `Content-Type` ? Que vous apprend-il ?
+3. 
 Content-Type: application/json; charset=utf-8
 
 1. Un en-tête n'a rien à faire dans une API sérieuse. Lequel ? Relancez la commande : sa valeur change-t-elle ?
+2. X-aura
 
 ## 2. La clé d'API
 
 > À partir d'ici, vous pouvez passer à Postman. Équivalences : `-i` = onglet Headers de la réponse, `-H` = onglet Headers de la requête, paramètres = onglet Params, `--max-time` = Settings → Request timeout.
 
 1. Appelez `GET /api/v1/stars` **sans** clé. Notez le statut et le message.
+{
+    "error": {
+        "code": "missing_api_key",
+        "message": "Il manque l'en-tête X-API-Key. Pas de clé, pas de chocolat.",
+        "status": 401
+    }
+}
 2. Recommencez avec une **mauvaise** clé, puis avec la bonne (`flemme-maximale`) dans l'en-tête `X-API-Key`.
+{
+    "error": {
+        "code": "invalid_api_key",
+        "message": "Clé d'API invalide. Bien essayé.",
+        "status": 401
+    }
+}
 3. Essayez maintenant `?api_key=flemme-maximale` dans l'URL. Ça fonctionne, mais lisez les en-têtes de la réponse. Expliquez en deux phrases pourquoi une clé ne doit jamais se trouver dans une URL.
-
+    probleme de utfc 
 ## 3. Lire une ressource
 
 1. Récupérez la star `19`. Listez ses champs et le **type JSON** de chacun : chaîne, nombre, booléen, tableau, objet ou `null`.
 2. Appelez `/api/v1/stars/19/events`. L'objet événement contient un `venue_id`, mais pas le lieu lui-même. Comment obtenir la ville du premier événement ? Faites-le.
-3. Dans quel fuseau horaire est `starts_at` ? Convertissez à la main la date du premier événement en heure de Paris.
-4. Relancez `/api/v1/stars/19` à quelques minutes d'intervalle, ou demain. Quel champ peut changer, et pourquoi est-ce important pour une application ?
+3. "city": "New York",
+4. Dans quel fuseau horaire est `starts_at` ? Convertissez à la main la date du premier événement en heure de Paris.
+5. Relancez `/api/v1/stars/19` à quelques minutes d'intervalle, ou demain. Quel champ peut changer, et pourquoi est-ce important pour une application ?
 
 ## 4. La pagination
 
