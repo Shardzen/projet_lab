@@ -37,21 +37,25 @@ Content-Type: application/json; charset=utf-8
     }
 }
 3. Essayez maintenant `?api_key=flemme-maximale` dans l'URL. Ça fonctionne, mais lisez les en-têtes de la réponse. Expliquez en deux phrases pourquoi une clé ne doit jamais se trouver dans une URL.
-    probleme de utfc 
+ 
 ## 3. Lire une ressource
 
 1. Récupérez la star `19`. Listez ses champs et le **type JSON** de chacun : chaîne, nombre, booléen, tableau, objet ou `null`.
 2. Appelez `/api/v1/stars/19/events`. L'objet événement contient un `venue_id`, mais pas le lieu lui-même. Comment obtenir la ville du premier événement ? Faites-le.
 3. "city": "New York",
 4. Dans quel fuseau horaire est `starts_at` ? Convertissez à la main la date du premier événement en heure de Paris.
-5. Relancez `/api/v1/stars/19` à quelques minutes d'intervalle, ou demain. Quel champ peut changer, et pourquoi est-ce important pour une application ?
-
+5. "2026-01-26T19:00:00Z",
+6.  lundi 26 janvier 2026 à 20h00
+7. Relancez `/api/v1/stars/19` à quelques minutes d'intervalle, ou demain. Quel champ peut changer, et pourquoi est-ce important pour une application ?
+sont nb de followers ou sont aura
 ## 4. La pagination
 
 1. Appelez `/api/v1/stars`. Combien de stars sont renvoyées ? Combien y en a-t-il au total ?
-2. Récupérez la page 2, puis la dernière page, en utilisant `links`. Que vaut `links.next` sur la dernière page ?
-3. Essayez `?limit=99`, puis `?page=0`. Notez les statuts.
-4. Les identifiants se suivent-ils ? Trouvez au moins une star dont l'id surprend.
+2. 37
+3. la page a une limit a 10
+4. Récupérez la page 2, puis la dernière page, en utilisant `links`. Que vaut `links.next` sur la dernière page ?
+5. Essayez `?limit=99`, puis `?page=0`. Notez les statuts.
+6. Les identifiants se suivent-ils ? Trouvez au moins une star dont l'id surprend.
 
 ## 5. Les erreurs
 
