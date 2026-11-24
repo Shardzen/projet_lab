@@ -75,7 +75,7 @@ func (r *recorder) WriteHeader(code int) {
 	r.ResponseWriter.WriteHeader(code)
 }
 
-var auraHeaders = []string{"+1000", "+67", "-500", "+9999", "0 (aïe)", "+404", "+2026"}
+var auraHeaders = []string{"+1000", "+67", "-500", "+9999", "0 (ouch)", "+404", "+2026"}
 
 func (c *chaos) middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
