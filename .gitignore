@@ -1,0 +1,6 @@
+*.exe
+/starter/hype-app
+/api/groupie-api
+/api/hype-api
+.env
+.DS_Store

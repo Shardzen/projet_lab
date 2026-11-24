@@ -1,0 +1,41 @@
+{{define "content"}}
+<h1>Les stars <small>{{len .Stars}} / {{.Total}}</small></h1>
+<form class="filters" method="get" action="/">
+  <input type="search" name="q" value="{{.F.Query}}" placeholder="Nom, membre, genre, ville…">
+  <select name="category">
+    <option value="">Toutes catégories</option>
+    {{range .Categories}}<option value="{{.Slug}}" {{sel .Slug $.F.Category}}>{{.Label}} ({{.Stars}})</option>{{end}}
+  </select>
+  <select name="country">
+    <option value="">Tous pays</option>
+    {{range .Countries}}<option value="{{.CountryCode}}" {{sel .CountryCode $.F.Country}}>{{.Country}}</option>{{end}}
+  </select>
+  <label>Débuts de <input type="number" name="debut_min" value="{{if .F.DebutMin}}{{.F.DebutMin}}{{end}}" min="1950" max="2030" placeholder="1970"></label>
+  <label>à <input type="number" name="debut_max" value="{{if .F.DebutMax}}{{.F.DebutMax}}{{end}}" min="1950" max="2030" placeholder="2026"></label>
+  <select name="solo">
+    <option value="">Solo ou groupe</option>
+    <option value="solo" {{sel "solo" .F.Solo}}>Solo</option>
+    <option value="groupe" {{sel "groupe" .F.Solo}}>Groupe</option>
+  </select>
+  <label><input type="checkbox" name="upcoming" value="1" {{if .F.UpcomingOnly}}checked{{end}}> Avec événements à venir</label>
+  <select name="sort">
+    <option value="">Tri : nom</option>
+    <option value="aura" {{sel "aura" .F.Sort}}>Tri : aura</option>
+    <option value="followers" {{sel "followers" .F.Sort}}>Tri : abonnés</option>
+  </select>
+  <button>Filtrer</button> <a href="/">Réinitialiser</a>
+</form>
+{{if not .Stars}}<p class="empty">Aucune star ne correspond. Même pas Six-Sept.</p>{{end}}
+<ul class="grid">
+{{range .Stars}}
+  <li class="card">
+    <a href="/stars/{{.ID}}">
+      <img src="{{.AvatarURL}}" alt="" loading="lazy">
+      <strong>{{.Name}}</strong>
+      <span class="muted">{{.Emoji}} {{.Genre}} · depuis {{.DebutYear}}</span>
+      <span class="muted">{{num .Followers}} abonnés · {{.Upcoming}} à venir</span>
+    </a>
+  </li>
+{{end}}
+</ul>
+{{end}}
