@@ -1,3 +1,5 @@
+![Hype Tracker](docs/banner.jpg)
+
 # Hype Tracker — Développement Web & Consommation d'API
 
 Vous allez construire une application web **100 % Go** qui consomme une API REST : stars fictives, événements, lieux géolocalisés. L'application affiche les données avec des filtres, une carte et des graphiques, **sans aucun JavaScript**.

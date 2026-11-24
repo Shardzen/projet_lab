@@ -441,10 +441,10 @@ func (s *server) venueEvents(w http.ResponseWriter, r *http.Request) {
 
 // ---------- Avatars ----------
 
-// avatar sert data/avatars/<slug>.png s'il existe (images générées par le
-// formateur), sinon un visuel SVG généré à partir du nom.
+// avatar sert data/avatars/<slug>.jpg ou .png s'il existe (images générées
+// par le formateur), sinon un visuel SVG généré à partir du nom.
 func (s *server) avatar(w http.ResponseWriter, r *http.Request) {
-	slug := strings.TrimSuffix(strings.TrimSuffix(r.PathValue("slug"), ".svg"), ".png")
+	slug := strings.TrimSuffix(strings.TrimSuffix(strings.TrimSuffix(r.PathValue("slug"), ".svg"), ".png"), ".jpg")
 	var st *Star
 	for i := range s.db.stars {
 		if s.db.stars[i].Slug == slug {
@@ -456,17 +456,20 @@ func (s *server) avatar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "public, max-age=86400")
-	if dir := os.Getenv("AVATARS_DIR"); dir != "" {
-		path := filepath.Join(dir, slug+".png")
-		if _, err := os.Stat(path); err == nil {
-			http.ServeFile(w, r, path)
+	for _, ext := range []string{".jpg", ".png"} {
+		ctype := map[string]string{".jpg": "image/jpeg", ".png": "image/png"}[ext]
+		if dir := os.Getenv("AVATARS_DIR"); dir != "" {
+			path := filepath.Join(dir, slug+ext)
+			if _, err := os.Stat(path); err == nil {
+				http.ServeFile(w, r, path)
+				return
+			}
+		}
+		if raw, err := dataFS.ReadFile("data/avatars/" + slug + ext); err == nil {
+			w.Header().Set("Content-Type", ctype)
+			w.Write(raw)
 			return
 		}
-	}
-	if raw, err := dataFS.ReadFile("data/avatars/" + slug + ".png"); err == nil {
-		w.Header().Set("Content-Type", "image/png")
-		w.Write(raw)
-		return
 	}
 	w.Header().Set("Content-Type", "image/svg+xml")
 	fmt.Fprint(w, placeholder(st))

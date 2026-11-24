@@ -42,7 +42,7 @@ curl -H "X-API-Key: flemme-maximale" http://localhost:8080/api/v1/stars
 | `GET /api/v1/venues` | Tous les lieux (non paginé) |
 | `GET /api/v1/venues/{id}` | Un lieu |
 | `GET /api/v1/venues/{id}/events` | Les événements d'un lieu |
-| `GET /api/v1/avatars/{slug}` | Image d'une star. Sans clé : une balise `<img>` ne peut pas envoyer d'en-tête |
+| `GET /api/v1/avatars/{slug}` | Image d'une star (JPEG 512 × 512). Sans clé : une balise `<img>` ne peut pas envoyer d'en-tête |
 
 > ⚠️ Les identifiants **ne se suivent pas** : il y a des trous. Ne devinez jamais un id, utilisez ceux que l'API vous donne.
 
