@@ -10,7 +10,9 @@
 
 1. Lancez l'API (`docker compose up`), puis exécutez `curl -i http://localhost:8080/api/v1`.
 2. Repérez dans la réponse : la ligne de statut, trois en-têtes, et le corps. Quel est le `Content-Type` ? Que vous apprend-il ?
-3. Un en-tête n'a rien à faire dans une API sérieuse. Lequel ? Relancez la commande : sa valeur change-t-elle ?
+Content-Type: application/json; charset=utf-8
+
+1. Un en-tête n'a rien à faire dans une API sérieuse. Lequel ? Relancez la commande : sa valeur change-t-elle ?
 
 ## 2. La clé d'API
 
