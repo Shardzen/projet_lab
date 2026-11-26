@@ -1,57 +1,54 @@
-# Teach session state
+﻿# Teach session state
 
 ## Meta
 - date_started: 2026-11-26
 - date_updated: 2026-11-26
 - level: Beginner
-- language_stack: Go
+- language_stack: Go 1.22
 - status: in progress
 
 ## Project
-- name: TD2 — Premier client Go
-- path: c:\Users\joper\Documents\ynov\dev_web_conso_api\hype-tracker-consommation-api
-- description: Comprendre les requêtes HTTP et le décodage JSON en Go, puis implémenter le client du starter sans utiliser de solution toute faite.
+- name: TD3 - client robuste
+- path: C:\Users\joper\Documents\ynov\dev_web_conso_api\hype-tracker-consommation-api
+- description: Completer le client Go du starter pour gérer les timeouts, classer les erreurs, réessayer les erreurs temporaires et suivre la pagination.
 
 ## KANBAN
 | Status | Task | Sub-steps |
 |--------|------|-----------|
-| ✅ Done | Placement | 2 |
-| ✅ Done | Programme jetable | 4 |
-| 🔄 In progress | Décodage d'une star | 4 |
-| ⬇ Todo | Liste paginée | 3 |
-| ⬇ Todo | Dates Paris | 2 |
-| ⬇ Todo | Intégration Client.get | 5 |
+| ✅ Done | 1. Le timeout | 3 |
+| 🔄 In progress | 2. Classer les erreurs | 4 |
+| ⬜ Todo | 3. Réessayer intelligemment | 3 |
+| ⬜ Todo | 4. Pagination complète | 3 |
 
 ## Current task sub-steps
-- [x] 1. Déclarer une structure Star avec les tags utiles
-- [x] 2. Décoder la réponse JSON et afficher nom, genre et abonnés
-- [x] 3. Tester un champ de structure absent du JSON et des propriétés JSON ignorées
-- [ ] 4. Décoder Members pour une star solo et un groupe ← current
+- [ ] 1. Provoquer une erreur réseau et observer l'erreur Go  ← current
+- [ ] 2. Provoquer une réponse 4xx et distinguer erreur HTTP et erreur réseau
+- [ ] 3. Provoquer une réponse 5xx/429 et décider si elle est temporaire
+- [ ] 4. Comprendre errors.Is pour ErrNotFound et errors.As pour lire APIError
 
 ## Progress
-- current_task: Décodage d'une star
-- current_substep: 4. Décoder Members pour une star solo et un groupe
+- current_task: 2. Classer les erreurs
+- current_substep: 1. Provoquer une erreur réseau et observer l'erreur Go
 - attempt_count: 0
 
 ## Review history
 | Date | Task | Code | Security | Practices | Open items |
-|------|------|------|----------|-----------|------------|
-| 2026-11-26 | Programme jetable | Requête construite, envoyée, statut 200 et JSON affiché | Clé d'exercice utilisée sur localhost | Vérification des erreurs et defer Body.Close | Ajouter un timeout pour des appels réels |
+|------|------|------|----------|------------|------------|
+| 2026-11-26 | Programme jetable (TD2) | Requête construite, envoyée, statut et JSON vérifiés | Clé d'exercice utilisée sur localhost | Erreurs vérifiées et corps HTTP fermé | Timeout à observer dans le TD3 |
+| 2026-11-26 | 1. Le timeout | Aucun code projet modifié; `New` configure le timeout fourni | Rien à signaler | Mesure sans timeout (~10 s) et avec 2 s (`context deadline exceeded`) | Aucun |
 
 ## Recap
 ### Concepts learned
-- `net/http` construit une requête avec méthode, URL et corps; `Header.Set` ajoute l'authentification.
-- `http.Client.Do` envoie la requête; il faut tester son erreur, fermer `resp.Body` avec `defer`, puis lire son statut.
-- `io.ReadAll` lit le corps en octets, qui sont convertis en chaîne pour afficher le JSON.
-- Un corps de réponse non fermé peut garder des sockets et ressources occupés et empêcher la réutilisation efficace des connexions.
-- Une structure `Star` avec tags JSON associe les propriétés du JSON aux champs Go exportés.
-- `json.Decoder` remplit les champs correspondants et ignore par défaut les propriétés JSON sans champ correspondant dans la structure.
-- Quand une propriété JSON correspondante manque, un champ chaîne garde sa valeur zéro `""`.
+- `net/http` construit et envoie des requêtes; vérifier l'erreur avant d'utiliser la réponse.
+- Un corps HTTP doit être fermé, et `io.ReadAll` permet de lire sa réponse.
+- `encoding/json` décode les champs correspondant aux tags et laisse les valeurs zéro pour les champs absents.
+- Sans timeout, le client HTTP peut attendre sans limite; avec une limite courte, `client.Do` renvoie `context deadline exceeded` avant les en-têtes si le serveur tarde.
+- Un timeout limite la durée d'attente d'un appel; il n'impose pas une limite globale au nombre de requêtes.
 
 ### Blocking points overcome
-- Aucun pour l'instant
+- Le timeout semblait ne pas fonctionner : l'appel lent a fini par produire une erreur dès que le client était réglé à 2 secondes.
 
 ### Good practices applied
-- Analyse du TD2 avant l'implémentation
-- Vérification de l'erreur avant d'utiliser la réponse HTTP
-- Fermeture différée du corps de réponse et vérification de l'erreur de lecture
+- Analyse du sujet avant implémentation.
+- Comparaison mesurée entre appel sans timeout (~10 s) et timeout 2 s (erreur attendue).
+- Vérification des erreurs HTTP et fermeture différée des corps de réponse.

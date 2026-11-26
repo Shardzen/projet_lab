@@ -55,6 +55,14 @@ starter/
 └── static/                  CSS
 ```
 
+Architecture :
+
+```
+Navigateur ──HTTP──▶ [ web : handlers + templates ] ──▶ [ catalog : cache, filtres ] ──▶ [ hype : client ] ──HTTP──▶ API
+```
+
+Seul le paquet `hype` appelle l'API : cela centralise l'authentification, les timeouts et la gestion des erreurs. Le navigateur communique uniquement avec `web`; la clé d'API reste côté serveur et n'est jamais envoyée au navigateur. L'interface `catalog.API` décrit les méthodes de données attendues par le catalogue et permet de substituer un faux client dans les tests.
+
 Configuration (facultative) :
 
 | Variable | Défaut |

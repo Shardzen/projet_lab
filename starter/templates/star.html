@@ -1,13 +1,53 @@
 {{define "content"}}
 <p><a href="/">← Toutes les stars</a></p>
 <h1>{{.S.Emoji}} {{.S.Name}}</h1>
-{{/*
-  TODO (projet) : page détail d'une star.
-  Données disponibles : .S (catalog.StarView : champs de hype.Star + .Events),
-  .Tiles, .Markers et .MapSize pour la carte (voir internal/web/viz.go).
-  À afficher : avatar, bio, aura, abonnés, membres, puis le tableau des
-  événements (date en heure de Paris, titre, lieu, prix, statut, reports),
-  et la carte des lieux.
-*/}}
-<p>Page à construire.</p>
+<section class="hero">
+  <img src="{{.S.AvatarURL}}" alt="Avatar de {{.S.Name}}">
+  <div>
+    <p class="muted">{{.S.Category}} · {{.S.Genre}} · depuis {{.S.DebutYear}}</p>
+    <p>{{.S.Bio}}</p>
+    <p><strong>{{num .S.Aura}}</strong> aura · <strong>{{num .S.Followers}}</strong> abonnés</p>
+    {{if .S.Members}}
+    <h2>Membres</h2>
+    <ul>{{range .S.Members}}<li>{{.}}</li>{{end}}</ul>
+    {{end}}
+  </div>
+</section>
+
+<h2>Événements</h2>
+{{if .S.Events}}
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Date</th><th>Événement</th><th>Lieu</th><th>Prix</th><th>Statut</th></tr></thead>
+    <tbody>
+      {{range .S.Events}}
+      <tr class="st-{{.Status}}">
+        <td>{{date .StartsAt}}</td>
+        <td>{{.Title}}{{if .PostponedCount}}<br><small>reporté ×{{.PostponedCount}}</small>{{end}}</td>
+        <td>{{.Venue.Name}}<br><small>{{.Venue.City}}, {{.Venue.Country}}</small></td>
+        <td>{{price .PriceEUR}}{{if .SoldOut}}<br><small>Complet</small>{{end}}</td>
+        <td><span class="tag">{{status .Status}}</span>{{if .CancelReason}}<br><small>{{.CancelReason}}</small>{{end}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{else}}
+<p class="empty">Aucun événement pour cette star.</p>
+{{end}}
+
+{{if .Markers}}
+<h2>Lieux des événements</h2>
+<figure class="map">
+  <div class="map-frame">
+    <div class="map-world">
+      {{range .Tiles}}<img class="tile" src="https://tile.openstreetmap.org/{{.Z}}/{{.X}}/{{.Y}}.png" alt="" style="left:{{.Left}}%;top:{{.Top}}%;width:{{.Size}}%;height:{{.Size}}%">{{end}}
+      <svg class="overlay" viewBox="0 0 {{.MapSize}} {{.MapSize}}" role="img" aria-label="Carte des lieux des événements">
+        {{range .Markers}}<circle cx="{{.X}}" cy="{{.Y}}" r="{{.R}}"><title>{{.Label}} ({{.Count}} événements)</title></circle>{{end}}
+      </svg>
+    </div>
+  </div>
+  <figcaption>Carte © contributeurs OpenStreetMap.</figcaption>
+</figure>
+{{end}}
 {{end}}

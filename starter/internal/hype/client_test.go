@@ -102,6 +102,29 @@ func TestTimeout(t *testing.T) {
 	}
 }
 
+func TestRetryAfterParsing(t *testing.T) {
+	now := time.Date(2026, 11, 26, 12, 0, 0, 0, time.UTC)
+	tests := []struct {
+		name      string
+		header    string
+		want      time.Duration
+		wantFound bool
+	}{
+		{name: "seconds", header: "2", want: 2 * time.Second, wantFound: true},
+		{name: "zero", header: "0", wantFound: true},
+		{name: "past date", header: now.Add(-time.Minute).Format(http.TimeFormat), wantFound: true},
+		{name: "missing", wantFound: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, found := retryAfter(tt.header, now)
+			if got != tt.want || found != tt.wantFound {
+				t.Errorf("retryAfter(%q) = (%v, %v), attendu (%v, %v)", tt.header, got, found, tt.want, tt.wantFound)
+			}
+		})
+	}
+}
+
 func TestPaginationFollowsAllPages(t *testing.T) {
 	c := fakeAPI(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Query().Get("page") {

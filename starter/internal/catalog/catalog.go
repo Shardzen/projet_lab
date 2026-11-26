@@ -5,7 +5,7 @@ package catalog
 
 import (
 	"context"
-	"errors"
+	"fmt"
 	"sort"
 	"strings"
 	"sync"
@@ -84,13 +84,25 @@ func (s *Store) Get(ctx context.Context) (snap *Snapshot, stale bool, err error)
 	return fresh, false, nil
 }
 
-// fetch récupère toutes les données nécessaires.
-//
-// TODO (projet) : appeler s.api.Stars, Events, Venues et Categories, gérer
-// chaque erreur, puis appeler build(...).
-// Bonus : lancer les 4 appels en parallèle (goroutines + sync.WaitGroup).
+// fetch récupère les données nécessaires au catalogue puis construit l'instantané.
 func (s *Store) fetch(ctx context.Context) (*Snapshot, error) {
-	return nil, errors.New("TODO : implémenter Store.fetch")
+	stars, err := s.api.Stars(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("récupérer les stars : %w", err)
+	}
+	events, err := s.api.Events(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("récupérer les événements : %w", err)
+	}
+	venues, err := s.api.Venues(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("récupérer les lieux : %w", err)
+	}
+	categories, err := s.api.Categories(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("récupérer les catégories : %w", err)
+	}
+	return build(stars, events, venues, categories), nil
 }
 
 func build(stars []hype.Star, events []hype.Event, venues []hype.Venue, cats []hype.Category) *Snapshot {
@@ -140,7 +152,22 @@ func normalize(s string) string {
 // pays d'un lieu, puis recherche texte (nom, membres, genre, bio, villes…).
 // Astuce : normalize() ignore la casse et les accents.
 func (f Filter) match(s StarView) bool {
-	return true
+	if f.Category != "" && !strings.EqualFold(f.Category, s.Category) {
+		return false
+	}
+	query := normalize(f.Query)
+	if query == "" {
+		return true
+	}
+	if strings.Contains(normalize(s.Name), query) {
+		return true
+	}
+	for _, member := range s.Members {
+		if strings.Contains(normalize(member), query) {
+			return true
+		}
+	}
+	return false
 }
 
 func (snap *Snapshot) Find(f Filter) []StarView {
