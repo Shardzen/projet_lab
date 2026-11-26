@@ -1,8 +1,0 @@
-$kind: collection
-auth:
-  - id: 0e84dade-1e7c-49ad-a8be-8bf3c38d4bcd
-    type: apikey
-    name: API Key
-    credentials:
-      key: X-API-Key
-      value: flemme-maximale

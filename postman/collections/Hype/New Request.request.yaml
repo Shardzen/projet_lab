@@ -1,7 +1,0 @@
-$kind: http-request
-url: "{{api_url}}/stars/:id/events"
-method: GET
-pathVariables:
-  - key: id
-    value: "19"
-order: 1000

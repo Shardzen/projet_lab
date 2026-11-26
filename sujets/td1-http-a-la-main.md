@@ -10,11 +10,10 @@
 
 1. Lancez l'API (`docker compose up`), puis exécutez `curl -i http://localhost:8080/api/v1`.
 2. Repérez dans la réponse : la ligne de statut, trois en-têtes, et le corps. Quel est le `Content-Type` ? Que vous apprend-il ?
-3. 
-Content-Type: application/json; charset=utf-8
 
-1. Un en-tête n'a rien à faire dans une API sérieuse. Lequel ? Relancez la commande : sa valeur change-t-elle ?
-2. X-aura
+
+3. Un en-tête n'a rien à faire dans une API sérieuse. Lequel ? Relancez la commande : sa valeur change-t-elle ?
+
 
 ## 2. La clé d'API
 
@@ -54,9 +53,11 @@ sont nb de followers ou sont aura
 2. 37
 3. la page a une limit a 10
 4. Récupérez la page 2, puis la dernière page, en utilisant `links`. Que vaut `links.next` sur la dernière page ?
-5. Essayez `?limit=99`, puis `?page=0`. Notez les statuts.
-6. Les identifiants se suivent-ils ? Trouvez au moins une star dont l'id surprend.
-
+5. null
+6. Essayez `?limit=99`, puis `?page=0`. Notez les statuts.
+7. bad request limit max 50 
+8. Les identifiants se suivent-ils ? Trouvez au moins une star dont l'id surprend.
+ id 67 au lieu de 37
 ## 5. Les erreurs
 
 Pour chaque ligne, donnez la commande, le statut obtenu et le `code` d'erreur :
