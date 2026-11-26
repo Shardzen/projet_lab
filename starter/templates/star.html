@@ -41,7 +41,7 @@
 <figure class="map">
   <div class="map-frame">
     <div class="map-world">
-      {{range .Tiles}}<img class="tile" src="https://tile.openstreetmap.org/{{.Z}}/{{.X}}/{{.Y}}.png" alt="" style="left:{{.Left}}%;top:{{.Top}}%;width:{{.Size}}%;height:{{.Size}}%">{{end}}
+      {{range .Tiles}}<img class="tile" src="https://tile.openstreetmap.org/{{.Z}}/{{.X}}/{{.Y}}.png" alt="" style="left:{{.Left}}%;top:{{.Top}}%;width:{{.Size}}%;height:{{.Size}}%" />{{end}}
       <svg class="overlay" viewBox="0 0 {{.MapSize}} {{.MapSize}}" role="img" aria-label="Carte des lieux des événements">
         {{range .Markers}}<circle cx="{{.X}}" cy="{{.Y}}" r="{{.R}}"><title>{{.Label}} ({{.Count}} événements)</title></circle>{{end}}
       </svg>
