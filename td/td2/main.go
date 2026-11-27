@@ -52,7 +52,7 @@ func doGet(client *http.Client, url string) (*http.Response, error) {
 func main() {
 	client := &http.Client{Timeout: 10 * time.Second}
 
-	fmt.Println("=== 1. REQUÊTE BRUTE ===")
+	fmt.Println("1. REQUÊTE BRUTE")
 	resp1, err := doGet(client, baseURL+"/stars/19")
 	if err != nil {
 		fmt.Println("Erreur :", err)
@@ -69,7 +69,7 @@ func main() {
 	}
 	fmt.Println("Corps brut :", string(body))
 
-	fmt.Println("\n=== 2. DÉCODAGE D'UNE STAR (SOLO & GROUPE) ===")
+	fmt.Println("\n 2. DÉCODAGE D'UNE STAR (SOLO & GROUPE) ")
 
 	respSolo, err := doGet(client, baseURL+"/stars/19")
 	if err != nil {
@@ -101,7 +101,7 @@ func main() {
 	fmt.Printf("%s (%s) — %d abonnés\n", group.Name, group.Genre, group.Followers)
 	fmt.Printf("Members (groupe) : %v\n", group.Members)
 
-	fmt.Println("\n=== 3. LISTE PAGINÉE ===")
+	fmt.Println("\n3. LISTE PAGINÉE")
 	respList, err := doGet(client, baseURL+"/stars")
 	if err != nil {
 		fmt.Println("Erreur :", err)
@@ -123,7 +123,7 @@ func main() {
 		fmt.Println("Lien page suivante :", *pageResp.Links.Next)
 	}
 
-	fmt.Println("\n=== 4. LES DATES ===")
+	fmt.Println("\n4. LES DATES")
 	respEvents, err := doGet(client, baseURL+"/stars/19/events")
 	if err != nil {
 		fmt.Println("Erreur :", err)
