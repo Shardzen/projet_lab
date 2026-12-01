@@ -1,10 +1,25 @@
 {{define "content"}}
 <h1>Carte des événements</h1>
-{{/*
-  TODO (projet) : carte des événements, sans JavaScript.
-  Méthode conseillée : 16 tuiles OpenStreetMap (zoom 2) en <img>, et par-dessus
-  un <svg viewBox="0 0 1024 1024"> avec un <circle> par lieu.
-  Les fonctions tiles(), mercator() et markers() de viz.go font le calcul.
-*/}}
-<p>Page à construire.</p>
+<p>{{.Count}} événement{{if ne .Count 1}}s{{end}} sur la carte.</p>
+<nav class="map-filters" aria-label="Filtrer les événements par statut">
+  <a href="/carte?status=upcoming" {{if or (eq .Status "") (eq .Status "upcoming")}}aria-current="page"{{end}}>À venir</a>
+  <a href="/carte?status=ongoing" {{if eq .Status "ongoing"}}aria-current="page"{{end}}>En cours</a>
+  <a href="/carte?status=past" {{if eq .Status "past"}}aria-current="page"{{end}}>Passés</a>
+  <a href="/carte?status=cancelled" {{if eq .Status "cancelled"}}aria-current="page"{{end}}>Annulés</a>
+  <a href="/carte?status=all" {{if eq .Status "all"}}aria-current="page"{{end}}>Tous</a>
+</nav>
+{{if .Markers}}
+<figure class="map">
+  <div class="map-frame">
+    <div class="map-world">
+      {{range .Tiles}}<img class="tile" src="https://tile.openstreetmap.org/{{.Z}}/{{.X}}/{{.Y}}.png" alt="" style="left:{{.Left}}%;top:{{.Top}}%;width:{{.Size}}%;height:{{.Size}}%">{{end}}
+      <svg class="overlay" viewBox="0 0 {{.MapSize}} {{.MapSize}}" role="img" aria-label="Carte des lieux des événements">
+        {{range .Markers}}<circle cx="{{.X}}" cy="{{.Y}}" r="{{.R}}"><title>{{.Label}} — {{.Count}} événement{{if ne .Count 1}}s{{end}}</title></circle>{{end}}
+      </svg>
+    </div>
+  </div>
+  <figcaption>Carte © contributeurs OpenStreetMap. Les cercles regroupent les événements d’un même lieu.</figcaption>
+</figure>
+
+{{end}}
 {{end}}

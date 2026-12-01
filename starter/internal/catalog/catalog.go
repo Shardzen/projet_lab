@@ -60,7 +60,6 @@ type Store struct {
 
 	mu   sync.Mutex
 	snap *Snapshot
-	err  error
 }
 
 func NewStore(api API, ttl time.Duration) *Store { return &Store{api: api, ttl: ttl} }
@@ -74,13 +73,12 @@ func (s *Store) Get(ctx context.Context) (snap *Snapshot, stale bool, err error)
 	}
 	fresh, err := s.fetch(ctx)
 	if err != nil {
-		s.err = err
 		if s.snap != nil {
 			return s.snap, true, nil
 		}
 		return nil, false, err
 	}
-	s.snap, s.err = fresh, nil
+	s.snap = fresh
 	return fresh, false, nil
 }
 
@@ -141,10 +139,14 @@ type Filter struct {
 	Sort         string // "name", "aura", "followers"
 }
 
-func normalize(s string) string {
-	r := strings.NewReplacer("é", "e", "è", "e", "ê", "e", "à", "a", "â", "a", "ç", "c", "ô", "o", "î", "i", "ï", "i", "û", "u", "ù", "u", "’", "'")
-	return r.Replace(strings.ToLower(strings.TrimSpace(s)))
-}
+var accents = strings.NewReplacer(
+	"é", "e", "è", "e", "ê", "e",
+	"à", "a", "â", "a", "ç", "c",
+	"ô", "o", "î", "i", "ï", "i",
+	"û", "u", "ù", "u", "’", "'",
+)
+
+func normalize(s string) string { return accents.Replace(strings.ToLower(strings.TrimSpace(s))) }
 
 // match indique si une star passe tous les filtres.
 //
@@ -229,16 +231,29 @@ func top(m map[string]int, n int) []Count {
 }
 
 // EventsByCountry compte les événements par pays et garde les n premiers.
-// TODO (projet) : parcourir snap.Stars[i].Events, compter par e.Venue.Country,
-// puis utiliser top(m, n).
 func (snap *Snapshot) EventsByCountry(n int) []Count {
-	return nil
+	counts := map[string]int{}
+	for _, star := range snap.Stars {
+		for _, event := range star.Events {
+			if country := strings.TrimSpace(event.Venue.Country); country != "" {
+				counts[country]++
+			}
+		}
+	}
+	return top(counts, n)
 }
 
 // EventsByStatus compte les événements par statut.
-// TODO (projet).
 func (snap *Snapshot) EventsByStatus() []Count {
-	return nil
+	counts := map[string]int{}
+	for _, star := range snap.Stars {
+		for _, event := range star.Events {
+			if event.Status != "" {
+				counts[event.Status]++
+			}
+		}
+	}
+	return top(counts, 0)
 }
 
 func (snap *Snapshot) AllEvents(status string) []EventView {
