@@ -1,6 +1,9 @@
-*.exe
-/starter/hype-app
-/api/groupie-api
-/api/hype-api
 .env
-.DS_Store
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+node_modules/
+logs/
+apex_pro.db
+apex_pro.db-*

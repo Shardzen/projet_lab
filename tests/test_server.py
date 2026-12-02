@@ -1,0 +1,385 @@
+import json
+import unittest
+from unittest.mock import patch
+
+import server
+
+
+class FakeCursor:
+    rowcount = 1
+
+    def __init__(self, row=None, rows=None):
+        self.row = row
+        self.rows = rows or []
+
+    def fetchone(self):
+        return self.row
+
+    def fetchall(self):
+        return self.rows
+
+
+class FakeTradeConnection:
+    def __init__(self):
+        self.calls = []
+
+    def execute(self, query, params=()):
+        self.calls.append((query, params))
+        if "SELECT * FROM wallets" in query:
+            return FakeCursor(
+                {
+                    "assets_json": '{"eth": 1.0}',
+                    "balance_usdt": 1000.0,
+                }
+            )
+        return FakeCursor()
+
+
+class FakeRateLimitConnection:
+    def __init__(self, identity_failures, ip_failures):
+        self.failures = {
+            "identity_failures": identity_failures,
+            "ip_failures": ip_failures,
+        }
+
+    def execute(self, _query, _params=()):
+        return FakeCursor(self.failures)
+
+
+class FakeAdminConnection:
+    def __init__(self, existing_user=None):
+        self.calls = []
+        self.existing_user = existing_user
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, _exc_type, _exc, _traceback):
+        return False
+
+    def execute(self, query, params=()):
+        query = query.strip()
+        self.calls.append((query, params))
+        if query.startswith("SELECT id, username, email FROM users"):
+            rows = [self.existing_user] if self.existing_user else []
+            return FakeCursor(rows=rows)
+        if query.startswith("INSERT INTO users"):
+            return FakeCursor({"id": 88})
+        return FakeCursor()
+
+
+class FakeSessionConnection:
+    def __init__(self, user):
+        self.user = user
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, _exc_type, _exc, _traceback):
+        return False
+
+    def execute(self, _query, _params=()):
+        return FakeCursor(self.user)
+
+
+class FakeMigrationConnection:
+    def __init__(self):
+        self.calls = []
+
+    def execute(self, query, params=()):
+        query = query.strip()
+        self.calls.append((query, params))
+        if query.startswith("SELECT version FROM app_migrations"):
+            return FakeCursor()
+        return FakeCursor()
+
+
+class FakeRegistrationConnection:
+    def __init__(self):
+        self.user = {
+            "id": 11,
+            "username": "carol",
+            "email": "carol@example.org",
+            "role": "TRADER",
+            "created_at": "2026-11-12 12:00:00+00:00",
+            "auth_version": 1,
+        }
+        self.wallet = {
+            "id": 22,
+            "user_id": 11,
+            "balance_usdt": 10000.0,
+            "assets_json": json.dumps({asset: 0 for asset in server.ASSETS}),
+            "pub_key": "SIM-DEMO-test",
+        }
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, _exc_type, _exc, _traceback):
+        return False
+
+    def execute(self, query, _params=()):
+        query = query.strip()
+        if query.startswith("SELECT") and "COUNT(*) FILTER" in query:
+            return FakeCursor({"identity_failures": 0, "ip_failures": 0})
+        if query.startswith("INSERT INTO users"):
+            return FakeCursor(self.user)
+        if query.startswith("SELECT id, username, email, role, created_at FROM users"):
+            return FakeCursor(rows=[self.user])
+        if query.startswith("SELECT * FROM wallets"):
+            return FakeCursor(rows=[self.wallet])
+        if query.startswith("SELECT * FROM transactions"):
+            return FakeCursor(rows=[])
+        if query.startswith("SELECT * FROM audit_logs"):
+            return FakeCursor(rows=[])
+        return FakeCursor()
+
+
+class ServerTests(unittest.TestCase):
+    def setUp(self):
+        server.app.config.update(TESTING=True)
+        server.app.secret_key = "test-only-secret-key-not-for-deployments"
+        self.client = server.app.test_client()
+
+    def test_homepage_renders_jinja_asset_urls(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"/assets/app.js", response.data)
+        self.assertIn(b"Bienvenue sur ApexPro", response.data)
+        self.assertNotIn(b"admin2026!", response.data)
+        self.assertIn("Content-Security-Policy", response.headers)
+        self.assertNotIn("'unsafe-eval'", response.headers["Content-Security-Policy"])
+        self.assertEqual(response.headers["X-Frame-Options"], "DENY")
+        self.assertNotIn(b"cdn.tailwindcss.com", response.data)
+        self.assertIn(b"integrity=\"sha384-", response.data)
+
+    def test_registration_password_must_be_at_least_twelve_characters(self):
+        response = self.client.post(
+            "/api/register",
+            json={
+                "username": "carol",
+                "email": "carol@example.org",
+                "password": "short",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_production_configuration_requires_a_secret_and_https_cookies(self):
+        with patch.dict("os.environ", {"FLASK_SECRET_KEY": "", "HOST": "127.0.0.1"}):
+            with self.assertRaisesRegex(RuntimeError, "FLASK_SECRET_KEY"):
+                server.validate_configuration()
+        with patch.dict(
+            "os.environ",
+            {"FLASK_SECRET_KEY": "a" * 64, "HOST": "0.0.0.0", "COOKIE_SECURE": "0"},
+        ), patch.object(server, "APP_ENV", "production"), patch.object(
+            server.app,
+            "config",
+            {**server.app.config, "SESSION_COOKIE_SECURE": False},
+        ):
+            with self.assertRaisesRegex(RuntimeError, "Secure"):
+                server.validate_configuration()
+
+    def test_session_cookies_are_secure_by_default_outside_development(self):
+        if server.APP_ENV != "development":
+            self.assertTrue(server.app.config["SESSION_COOKIE_SECURE"])
+
+    def test_auth_rate_limit_blocks_after_the_configured_threshold(self):
+        with server.app.test_request_context("/", environ_base={"REMOTE_ADDR": "127.0.0.1"}):
+            connection = FakeRateLimitConnection(identity_failures=10, ip_failures=10)
+            self.assertTrue(
+                server.auth_rate_limit(connection, "login", "carol", 10, 30, 15)
+            )
+
+    def test_admin_creation_requires_a_new_long_password(self):
+        with patch.object(server, "connect") as connect:
+            with self.assertRaisesRegex(ValueError, "16 à 256"):
+                server.create_admin("secure_admin", "admin@example.org", "short")
+        connect.assert_not_called()
+
+    def test_admin_creation_hashes_password_and_does_not_use_defaults(self):
+        connection = FakeAdminConnection()
+        with patch.object(server, "connect", return_value=connection), patch.object(
+            server, "log_siem_event"
+        ):
+            server.create_admin(
+                "secure_admin",
+                "admin@example.org",
+                "a-unique-admin-passphrase",
+            )
+
+        inserts = [
+            params
+            for query, params in connection.calls
+            if query.startswith("INSERT INTO users")
+        ]
+        self.assertEqual(len(inserts), 1)
+        self.assertEqual(inserts[0][0:2], ("secure_admin", "admin@example.org"))
+        self.assertTrue(server.verify_password("a-unique-admin-passphrase", inserts[0][2]))
+
+    def test_admin_reprovisioning_increments_auth_version(self):
+        connection = FakeAdminConnection(
+            {
+                "id": 88,
+                "username": "secure_admin",
+                "email": "admin@example.org",
+            }
+        )
+        with patch.object(server, "connect", return_value=connection), patch.object(
+            server, "log_siem_event"
+        ):
+            server.create_admin(
+                "secure_admin",
+                "admin@example.org",
+                "a-new-unique-admin-passphrase",
+            )
+
+        updates = [
+            query
+            for query, _params in connection.calls
+            if query.startswith("UPDATE users")
+        ]
+        self.assertEqual(len(updates), 1)
+        self.assertIn("auth_version = auth_version + 1", updates[0])
+
+    def test_api_state_rejects_and_clears_a_revoked_session(self):
+        user = {
+            "id": 88,
+            "username": "secure_admin",
+            "email": "admin@example.org",
+            "role": "SUPERADMIN",
+            "created_at": "2026-11-12 12:00:00+00:00",
+            "auth_version": 2,
+        }
+        with self.client.session_transaction() as browser_session:
+            browser_session["user_id"] = 88
+            browser_session["auth_version"] = 1
+            browser_session["csrf_token"] = "old-csrf-token"
+
+        with patch.object(server, "connect", return_value=FakeSessionConnection(user)), patch.object(
+            server, "log_siem_event"
+        ):
+            response = self.client.get("/api/state")
+
+        self.assertEqual(response.status_code, 401)
+        with self.client.session_transaction() as browser_session:
+            self.assertEqual(dict(browser_session), {})
+
+    def test_demo_migration_revokes_credentials_and_admin_role_once(self):
+        connection = FakeMigrationConnection()
+        with patch.object(server, "log_siem_event"):
+            server.migrate_demo_accounts(connection)
+
+        updates = [params for query, params in connection.calls if query.startswith("UPDATE users")]
+        self.assertEqual(len(updates), 3)
+        self.assertTrue(
+            all(
+                len(password_hash.split("$")) == 2
+                and len(password_hash.split("$")[0]) == 32
+                and len(password_hash.split("$")[1]) == 64
+                for password_hash, _username, _email in updates
+            )
+        )
+        self.assertTrue(
+            any(
+                "role = CASE WHEN role = 'SUPERADMIN' THEN 'TRADER'" in query
+                and "auth_version = auth_version + 1" in query
+                for query, _ in connection.calls
+            )
+        )
+        self.assertTrue(any(query.startswith("INSERT INTO app_migrations") for query, _ in connection.calls))
+
+    def test_frontend_assets_are_served(self):
+        for filename in ("app.js", "styles.css", "tailwind.css"):
+            with self.subTest(filename=filename):
+                response = self.client.get(f"/assets/{filename}")
+                self.assertEqual(response.status_code, 200)
+                response.close()
+
+    def test_demo_passwords_are_hashed_and_verified(self):
+        password_hash = server.hash_password("example-password")
+        self.assertNotEqual(password_hash, "example-password")
+        self.assertTrue(server.verify_password("example-password", password_hash))
+        self.assertFalse(server.verify_password("wrong-password", password_hash))
+
+    def test_trade_validation_rejects_unknown_pair(self):
+        with self.assertRaises(ValueError):
+            server.validate_trade(
+                {"pair": "BTC/USDT", "side": "BUY", "amount": 1, "price": 1}
+            )
+
+    def test_trade_validation_rejects_non_finite_amount(self):
+        with self.assertRaises(ValueError):
+            server.validate_trade(
+                {"pair": "ETH/USDT", "side": "BUY", "amount": float("inf"), "price": 1}
+            )
+
+    def test_demo_trade_updates_fake_wallet_and_records_transaction(self):
+        connection = FakeTradeConnection()
+        user = {"id": 7, "username": "demo", "role": "TRADER"}
+        with patch.object(server, "log_siem_event"):
+            server.execute_demo_trade(
+                connection,
+                user,
+                {"pair": "ETH/USDT", "side": "BUY", "amount": 2, "price": 10},
+            )
+
+        updates = [params for query, params in connection.calls if query.startswith("UPDATE wallets")]
+        self.assertEqual(len(updates), 1)
+        self.assertEqual(updates[0][0], 980.0)
+        self.assertEqual(json.loads(updates[0][1]), {"eth": 3.0})
+        self.assertTrue(any("INSERT INTO transactions" in query for query, _ in connection.calls))
+        self.assertTrue(any("INSERT INTO audit_logs" in query for query, _ in connection.calls))
+
+    def test_registration_creates_a_session_and_demo_wallet(self):
+        connection = FakeRegistrationConnection()
+        with (
+            patch.object(server, "connect", side_effect=[connection, connection]),
+            patch.object(server, "log_siem_event"),
+            patch.object(server, "record_audit"),
+            patch.object(
+                server.app,
+                "config",
+                {**server.app.config, "SESSION_COOKIE_SECURE": True},
+            ),
+        ):
+            response = self.client.post(
+                "/api/register",
+                json={
+                    "username": "carol",
+                    "email": "carol@example.org",
+                    "password": "a-strong-demo-password",
+                },
+            )
+
+        self.assertEqual(response.status_code, 201, response.get_json())
+        self.assertEqual(response.json["user"]["username"], "carol")
+        self.assertEqual(response.json["state"]["wallets"][0]["balance_usdt"], 10000.0)
+        self.assertTrue(response.json["state"]["csrf_token"])
+        self.assertNotIn("auth_version", response.json["user"])
+        self.assertNotIn("auth_version", response.json["state"]["current_user"])
+        with self.client.session_transaction() as browser_session:
+            self.assertEqual(browser_session["auth_version"], 1)
+        self.assertIn("Secure", response.headers["Set-Cookie"])
+
+    def test_audit_api_denies_non_admin_users(self):
+        user = {"id": 11, "username": "carol", "role": "TRADER"}
+        with self.client.session_transaction() as browser_session:
+            browser_session["user_id"] = user["id"]
+            browser_session["csrf_token"] = "test-csrf-token"
+        with (
+            patch.object(server, "get_user", return_value=user),
+            patch.object(server, "log_siem_event"),
+            patch.object(server, "record_audit"),
+        ):
+            response = self.client.post(
+                "/api/audit",
+                json={"event": "TEST", "details": "test"},
+                headers={"X-CSRF-Token": "test-csrf-token"},
+            )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json["error"], "Accès réservé à l’administration.")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,80 +1,57 @@
-![Hype Tracker](docs/banner.jpg)
+# ApexCrypto Cyber Lab
 
-# Hype Tracker — Développement Web & Consommation d'API
+Laboratoire pédagogique de cryptomonnaie fictive. Le serveur utilise Flask et PostgreSQL, et l'interface HTML/CSS/JavaScript est servie comme template Jinja. Soldes, transactions et adresses sont simulés : aucun fonds ni portefeuille blockchain réel n'est connecté.
 
-Vous allez construire une application web **100 % Go** qui consomme une API REST : stars fictives, événements, lieux géolocalisés. L'application affiche les données avec des filtres, une carte et des graphiques, **sans aucun JavaScript**.
+## Lancement local
 
-## Contenu du dépôt
+Prérequis : Python 3 et un serveur PostgreSQL accessible.
 
-| Dossier | Rôle | À modifier ? |
-|---|---|---|
-| `api/` | L'API Hype Tracker, à lancer en local. Documentation : [`api/README.md`](api/README.md) | ❌ Non |
-| `starter/` | Le squelette de **votre** application | ✅ Oui |
-| `sujets/` | Énoncés des TD, cahier des charges du projet, grille d'évaluation | 📖 À lire |
+1. Crée une base PostgreSQL vide, par exemple `apexcrypto`.
+2. Depuis ce dossier, installe les dépendances :
 
-## Démarrage
+   ```powershell
+   python -m pip install -r requirements.txt
+   ```
 
-Prérequis : **Go 1.22 ou plus** et **Docker** (Docker est facultatif).
+3. Renseigne `DATABASE_URL` dans le fichier `.env` (un exemple de connexion est fourni). Le fichier contient aussi une clé `FLASK_SECRET_KEY` générée pour le développement local : conserve-la entre les redémarrages et ne la publie pas.
 
-```bash
-# 1. Forkez ce dépôt sur GitLab, puis clonez VOTRE fork
-git clone <url-de-votre-fork>
-cd <dossier>
+4. Crée le compte administrateur puis lance le serveur :
 
-# 2. Lancez l'API (terminal 1)
-docker compose up
-#    sans Docker :  cd api && go run .
+   ```powershell
+   python server.py create-admin
+   python server.py
+   ```
 
-# 3. Vérifiez qu'elle répond
-curl http://localhost:8080/api/v1
+   La commande demande le pseudo, l'adresse e-mail et un nouveau mot de passe admin (16 caractères minimum) sans l'afficher. Ouvre ensuite <http://127.0.0.1:8000>.
 
-# 4. Lancez votre application (terminal 2)
-cd starter
-go run .
-#    puis ouvrez http://localhost:3000
+Au premier lancement, le schéma PostgreSQL est créé avec les tables `users`, `wallets`, `cryptos`, `transactions`, `audit_logs` et `auth_attempts`. La table `users` inclut une version d'authentification utilisée pour révoquer les sessions. Aucun compte de démonstration ni mot de passe prévisible n'est créé. Les clients s'inscrivent depuis l'interface; l'administrateur est créé uniquement par la commande locale.
 
-# 5. Suivez votre progression
-go test ./...
-```
+La première initialisation révoque les mots de passe de démonstration connus des anciens comptes (`user1`, `alice`, `admin`) et retire le rôle administrateur du compte de démo. Les comptes existants doivent être réinitialisés avant réutilisation; `python server.py create-admin` permet de promouvoir/réinitialiser le compte correspondant au pseudo et e-mail saisis. Cette opération invalide les sessions déjà ouvertes pour ce compte.
 
-Clé d'API par défaut : `flemme-maximale`, à envoyer dans l'en-tête `X-API-Key`.
+Le fichier `apex_pro.db`, s'il est présent d'une ancienne version, n'est plus utilisé et n'est pas importé automatiquement. Conserve-le comme archive si son contenu doit être repris.
 
-## Structure du starter
+Les nouveaux utilisateurs peuvent s'inscrire depuis la fenêtre d'accueil. Chaque compte reçoit un portefeuille de démonstration crédité de 10 000 USDT fictifs.
 
-```
-starter/
-├── main.go                  configuration (variables d'environnement) et démarrage
-├── internal/
-│   ├── hype/                LE client de l'API : le seul code qui parle à l'API
-│   │   ├── models.go        structures Go ↔ JSON
-│   │   ├── client.go        requêtes, erreurs, pagination  ← TD2, TD3
-│   │   └── client_test.go   tests : ils doivent tous passer
-│   ├── catalog/             logique métier : cache, relations, filtres, stats  ← projet
-│   └── web/                 serveur HTTP de votre app, handlers, carte et graphiques  ← TD4, projet
-├── templates/               pages HTML (html/template)
-└── static/                  CSS
-```
+Le CSS Tailwind est compilé et servi localement. Après avoir changé des classes Tailwind, exécute `npm install` puis `npm run build:css`; Node.js n'est pas nécessaire pour démarrer le serveur si `tailwind.css` existe déjà.
 
-Architecture :
+## Logs SIEM
 
-```
-Navigateur ──HTTP──▶ [ web : handlers + templates ] ──▶ [ catalog : cache, filtres ] ──▶ [ hype : client ] ──HTTP──▶ API
-```
+Les événements sont enregistrés en JSONL dans `logs/siem.jsonl` et dans la table PostgreSQL `audit_logs`. Les événements comprennent les connexions réussies/refusées, les inscriptions, les transactions, les accès refusés et les erreurs applicatives. Le chemin du fichier peut être remplacé par la variable `SIEM_LOG_FILE`, pour faciliter son ingestion par l'agent SIEM de la VM.
 
-Seul le paquet `hype` appelle l'API : cela centralise l'authentification, les timeouts et la gestion des erreurs. Le navigateur communique uniquement avec `web`; la clé d'API reste côté serveur et n'est jamais envoyée au navigateur. L'interface `catalog.API` décrit les méthodes de données attendues par le catalogue et permet de substituer un faux client dans les tests.
+## Déploiement de laboratoire
 
-Configuration (facultative) :
+Le projet doit être déployé sur la VM privée désignée par le chef de projet, pas sur un hébergement partagé ni sur un poste personnel. La VM, PostgreSQL, le pare-feu, le nom de domaine privé et l'agent SIEM sont à préparer avec les groupes concernés. En dehors du mode local, `APP_ENV` vaut `production` et les cookies `Secure` sont activés par défaut, y compris si l'application est importée par WSGI. Pour écouter sur l'interface réseau de la VM, définir `HOST=0.0.0.0`, configurer HTTPS, limiter l'accès au réseau autorisé et conserver une valeur secrète stable d'au moins 32 caractères pour `FLASK_SECRET_KEY`. Le serveur intégré de Flask est destiné au développement ; choisir avec l'équipe une configuration WSGI adaptée à la VM avant l'exposition du site.
 
-| Variable | Défaut |
-|---|---|
-| `HYPE_API_URL` | `http://localhost:8080/api/v1` |
-| `HYPE_API_KEY` | `flemme-maximale` |
-| `ADDR` | `:3000` |
+## Périmètre sécurité
 
-## Les sujets
+- Les mots de passe sont stockés sous forme de dérivés PBKDF2 salés.
+- Les cookies de session sont `HttpOnly` et `SameSite=Strict`; les modifications exigent un jeton anti-CSRF.
+- Les tentatives de connexion et d'inscription sont limitées par adresse IP et identifiant, avec compteurs stockés dans PostgreSQL.
+- Les sessions sont liées à une version d'authentification vérifiée côté serveur; une réinitialisation de mot de passe ou un changement de privilège invalide les sessions antérieures.
+- Les réponses HTTP incluent une politique CSP et des en-têtes de sécurité; les cookies `Secure` et HSTS sont activés derrière HTTPS. Chart.js et Font Awesome restent chargés depuis des CDN épinglés par empreinte SRI.
+- Les opérations de trading sont simulées, vérifiées côté serveur et enregistrées pour le SIEM.
+- Les clients ne voient que leur portefeuille et leur historique; l'inspection globale et la réinitialisation sont réservées à l'administrateur.
+- L'inspecteur de base de données, les journaux d'audit et le Cyber Audit Lab sont réservés au compte administrateur, avec contrôle d'accès également côté API.
+- Les scénarios de vulnérabilité restent des simulations sans désactiver les contrôles serveur. Toute faille réelle volontaire doit être décidée avec le chef de projet et le groupe scénario avant implémentation.
 
-1. [TD1 — HTTP à la main](sujets/td1-http-a-la-main.md)
-2. [TD2 — Premier client Go](sujets/td2-premier-client-go.md)
-3. [TD3 — Un client robuste](sujets/td3-client-robuste.md)
-4. [TD4 — Du client au site](sujets/td4-du-client-au-site.md)
-5. [Mini-projet — Hype Tracker](sujets/projet.md) et sa [grille d'évaluation](sujets/grille-evaluation.md)
+Ce site est un support de cours, pas un produit financier ni une architecture de production. Ne l'utilise pas avec de vraies données, identifiants ou clés.
