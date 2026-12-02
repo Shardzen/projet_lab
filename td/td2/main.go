@@ -1,17 +1,19 @@
 package main
 
 import (
+	"bufio"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"strings"
 	"time"
 )
 
-const (
-	baseURL = "http://localhost:8080/api/v1"
-	apiKey  = "flemme-maximale"
-)
+const baseURL = "http://localhost:8080/api/v1"
+
+var apiKey string
 
 type Star struct {
 	ID        int      `json:"id"`
@@ -49,7 +51,58 @@ func doGet(client *http.Client, url string) (*http.Response, error) {
 	return client.Do(req)
 }
 
+func loadEnvFile(path string) error {
+	file, err := os.Open(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return fmt.Errorf("ouverture de %s : %w", path, err)
+	}
+	defer file.Close()
+
+	scanner := bufio.NewScanner(file)
+	for lineNumber := 1; scanner.Scan(); lineNumber++ {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+
+		key, value, found := strings.Cut(line, "=")
+		key = strings.TrimSpace(key)
+		if !found || key == "" {
+			return fmt.Errorf("%s:%d : ligne invalide", path, lineNumber)
+		}
+		if os.Getenv(key) != "" {
+			continue
+		}
+
+		value = strings.TrimSpace(value)
+		if len(value) >= 2 && ((value[0] == '"' && value[len(value)-1] == '"') ||
+			(value[0] == '\'' && value[len(value)-1] == '\'')) {
+			value = value[1 : len(value)-1]
+		}
+		if err := os.Setenv(key, value); err != nil {
+			return fmt.Errorf("chargement de %s depuis %s : %w", key, path, err)
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return fmt.Errorf("lecture de %s : %w", path, err)
+	}
+	return nil
+}
+
 func main() {
+	if err := loadEnvFile(".env"); err != nil {
+		fmt.Fprintln(os.Stderr, "Erreur :", err)
+		return
+	}
+	apiKey = os.Getenv("X_API_KEY")
+	if apiKey == "" {
+		fmt.Fprintln(os.Stderr, "Erreur : définissez X_API_KEY dans le fichier .env ou dans l'environnement.")
+		return
+	}
+
 	client := &http.Client{Timeout: 10 * time.Second}
 
 	fmt.Println("1. REQUÊTE BRUTE")
