@@ -210,14 +210,12 @@
                 targetTab.classList.remove('hidden');
 
                 document.querySelectorAll('.nav-btn').forEach(btn => {
-                    btn.classList.remove('text-amber-400', 'bg-[#2b2f36]');
-                    btn.classList.add('text-gray-400');
+                    const isActive = btn.dataset.value === tabId && tabId !== 'cyber-lab';
+                    btn.classList.toggle('text-amber-400', isActive);
+                    btn.classList.toggle('bg-[#2b2f36]', isActive);
+                    btn.classList.toggle('text-gray-400', !isActive);
+                    btn.dataset.active = String(isActive);
                 });
-
-                const activeBtn = document.getElementById(`nav-${tabId}`);
-                if (activeBtn && tabId !== 'cyber-lab') {
-                    activeBtn.classList.add('text-amber-400', 'bg-[#2b2f36]');
-                }
 
                 if (tabId === 'trading' && tradingChart) {
                     tradingChart.resize();
@@ -229,8 +227,9 @@
         function renderHeaderUser() {
             const container = document.getElementById('header-user-section');
             const isAdmin = currentUser.role === 'SUPERADMIN';
-            document.getElementById('nav-database').classList.toggle('hidden', !isAdmin);
-            document.getElementById('nav-cyber-lab').classList.toggle('hidden', !isAdmin);
+            document.querySelectorAll('[data-admin-nav]').forEach(button => {
+                button.classList.toggle('hidden', !isAdmin);
+            });
             container.innerHTML = `
                 <div class="text-right text-xs hidden sm:block">
                     <div class="font-bold text-white">${escapeHtml(currentUser.username)}</div>
