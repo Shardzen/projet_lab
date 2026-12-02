@@ -13,7 +13,22 @@ Prérequis : Python 3 et un serveur PostgreSQL accessible.
    python -m pip install -r requirements.txt
    ```
 
-3. Renseigne `DATABASE_URL` dans le fichier `.env` (un exemple de connexion est fourni). Le fichier contient aussi une clé `FLASK_SECRET_KEY` générée pour le développement local : conserve-la entre les redémarrages et ne la publie pas.
+3. Crée un fichier `.env` à la racine du projet et ajoute cette configuration d'exemple :
+
+   ```dotenv
+   APP_ENV=development
+   COOKIE_SECURE=0
+   DATABASE_URL=postgresql://apex_user:mot_de_passe@127.0.0.1:5432/apexcrypto
+   FLASK_SECRET_KEY=remplacer_par_une_cle_aleatoire
+   ```
+
+   Remplace `apex_user`, `mot_de_passe` et `apexcrypto` par l'utilisateur, le mot de passe et le nom de ta base PostgreSQL. Si le mot de passe contient des caractères spéciaux (`@`, `:`, `/`, `#`, `%`), encode-les au format URL. Génère une clé Flask aléatoire d'au moins 32 caractères avec :
+
+   ```powershell
+   python -c "import secrets; print(secrets.token_hex(32))"
+   ```
+
+   Copie le résultat dans `FLASK_SECRET_KEY` et conserve la même valeur entre les redémarrages. Le fichier `.env` est ignoré par Git : ne le publie pas et n'y mets pas une clé d'API externe. `FLASK_SECRET_KEY` sert à signer les sessions Flask.
 
 4. Crée le compte administrateur puis lance le serveur :
 
